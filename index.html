@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Digital Wellness Platform — Demo</title>
+
+  <!-- Bootstrap 5 CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --brand:#2c6d6d;
+      --accent:#7fc8c8;
+      --calm:#effaf9;
+      --card-bg:#ffffff;
+    }
+    body{ background: linear-gradient(180deg,var(--calm),#ffffff 50%); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+    .card-well{ border-radius:12px; box-shadow: 0 6px 18px rgba(44,109,109,0.08); }
+    .step { display:none; }
+    .step.active { display:block; animation: fadeIn .25s ease-in; }
+    @keyframes fadeIn{ from{opacity:0; transform: translateY(6px)} to{opacity:1; transform:none} }
+    .progress { height: 12px; border-radius: 8px; }
+    .calm-head { color:var(--brand); }
+    .badge-success-soft { background: rgba(46,160,69,0.12); color: #2e8a3f; border-radius: 8px; padding: .25rem .5rem;}
+    /* print styles */
+    @media print {
+      body { background: white; }
+      .no-print { display:none !important; }
+      .card { box-shadow: none; border: none; }
+    }
+    /* accessibility high-contrast helper */
+    .hc { outline: 3px solid #00000040; }
+    /* small responsive tweaks */
+    @media (max-width:576px){
+      .lead { font-size: .95rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container py-4">
+    <header class="d-flex align-items-center mb-3">
+      <div>
+        <h1 class="h4 calm-head mb-0">Digital Wellness Platform — Demo</h1>
+        <small class="text-muted">Interactive assessment, BMI & nutrition visualizer, save & export</small>
+      </div>
+      <div class="ms-auto no-print">
+        <button id="btnResume" class="btn btn-outline-primary btn-sm" aria-label="Resume saved assessment">Resume</button>
+        <button id="btnClear" class="btn btn-outline-danger btn-sm" aria-label="Clear saved data">Clear</button>
+      </div>
+    </header>
+
+    <main class="card card-body card-well">
+      <div class="no-print mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div>
+            <strong>Assessment Wizard</strong>
+            <div class="small text-muted">Complete the steps for a personalized wellness report</div>
+          </div>
+          <div class="text-end">
+            <div class="small text-muted">Progress</div>
+            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Form completion">
+              <div id="progressBar" class="progress-bar bg-info" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-step form -->
+      <form id="wizardForm" novalidate>
+        <!-- Step 1: Client Info -->
+        <section class="step active" id="step-1" aria-labelledby="step1Title">
+          <h2 id="step1Title" class="h5">Client Information</h2>
+          <p class="text-muted small">Personal details will be used to calculate personalized ranges.</p>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="fullName" class="form-label">Full name</label>
+              <input id="fullName" name="fullName" required class="form-control" placeholder="e.g., Priya Sharma" aria-required="true">
+              <div class="invalid-feedback">Please enter your name.</div>
+            </div>
+            <div class="col-md-3">
+              <label for="age" class="form-label">Age</label>
+              <input id="age" name="age" type="number" min="4" max="120" required class="form-control" placeholder="Age" aria-required="true">
+              <div class="invalid-feedback">Provide a valid age.</div>
+            </div>
+            <div class="col-md-3">
+              <label for="gender" class="form-label">Gender</label>
+              <select id="gender" name="gender" class="form-select" required aria-required="true">
+                <option value="">Select</option>
+                <option value="female">Female</option>
+                <option value="male">Male</option>
+                <option value="other">Other / Prefer not to say</option>
+              </select>
+              <div class="invalid-feedback">Select gender.</div>
+            </div>
+
+            <div class="col-md-3">
+              <label for="heightCm" class="form-label">Height (cm)</label>
+              <input id="heightCm" name="heightCm" type="number" min="50" max="260" required class="form-control" placeholder="cm">
+              <div class="invalid-feedback">Enter height in cm.</div>
+            </div>
+            <div class="col-md-3">
+              <label for="weightKg" class="form-label">Weight (kg)</label>
+              <input id="weightKg" name="weightKg" type="number" min="10" max="400" required class="form-control" placeholder="kg">
+              <div class="invalid-feedback">Enter weight in kg.</div>
+            </div>
+            <div class="col-md-6">
+              <label for="coach" class="form-label">Coach / Evaluator (optional)</label>
+              <input id="coach" name="coach" class="form-control" placeholder="Name of coach or evaluator">
+            </div>
+          </div>
+          <div class="mt-3 d-flex justify-content-between no-print">
+            <div></div>
+            <div>
+              <button type="button" class="btn btn-primary" id="next1">Next ▶</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Step 2: Daily Health Survey -->
+        <section class="step" id="step-2" aria-labelledby="step2Title">
+          <h2 id="step2Title" class="h5">Daily Health Survey</h2>
+          <p class="text-muted small">Short daily habits & self-rating.</p>
+
+          <fieldset class="border p-3 mb-3" aria-labelledby="breakfastLegend">
+            <legend id="breakfastLegend" class="small">Breakfast & food habits</legend>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label">Did you have breakfast today?</label>
+                <div role="group" aria-label="Breakfast today">
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="breakfast" id="breakfastYes" value="yes" checked>
+                    <label class="form-check-label" for="breakfastYes">Yes</label>
+                  </div>
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="breakfast" id="breakfastNo" value="no">
+                    <label class="form-check-label" for="breakfastNo">No</label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">Is food a major factor in your weight/health?</label>
+                <select id="foodRole" name="foodRole" class="form-select" aria-label="Role of food">
+                  <option value="moderate">Moderate</option>
+                  <option value="major">Major</option>
+                  <option value="minor">Minor</option>
+                </select>
+              </div>
+
+              <div class="col-md-4">
+                <label class="form-label">Are you satisfied with your current weight?</label>
+                <select id="weightSatisfaction" name="weightSatisfaction" class="form-select" aria-label="Weight satisfaction">
+                  <option value="satisfied">Satisfied</option>
+                  <option value="somewhat">Somewhat</option>
+                  <option value="not">Not satisfied</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="border p-3">
+            <legend class="small">Self-rated health & interest</legend>
+            <div class="row g-3 align-items-center">
+              <div class="col-md-6">
+                <label for="selfHealth" class="form-label">Rate your health (1 - 10)</label>
+                <input id="selfHealth" type="range" min="1" max="10" value="7" class="form-range" aria-labelledby="selfHealthLabel">
+                <div id="selfHealthLabel" class="small text-muted">Selected: <span id="selfHealthValue">7</span></div>
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label">Interested in healthy lifestyle info?</label>
+                <div class="form-check">
+                  <input id="interestInfo" type="checkbox" class="form-check-input" />
+                  <label for="interestInfo" class="form-check-label">Yes, send me tips</label>
+                </div>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="mt-3 d-flex justify-content-between no-print">
+            <button type="button" class="btn btn-outline-secondary" id="prev2">◀ Back</button>
+            <button type="button" class="btn btn-primary" id="next2">Next ▶</button>
+          </div>
+        </section>
+
+        <!-- Step 3: Body Composition -->
+        <section class="step" id="step-3" aria-labelledby="step3Title">
+          <h2 id="step3Title" class="h5">Body Composition & Calculators</h2>
+          <p class="text-muted small">Realtime calculation and risk categorization.</p>
+
+          <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+              <label for="inputHeight" class="form-label">Height (cm)</label>
+              <input id="inputHeight" type="number" class="form-control" min="50" max="260">
+            </div>
+            <div class="col-md-3">
+              <label for="inputWeight" class="form-label">Weight (kg)</label>
+              <input id="inputWeight" type="number" class="form-control" min="10" max="400">
+            </div>
+            <div class="col-md-3">
+              <label for="inputWaist" class="form-label">Waist (cm)</label>
+              <input id="inputWaist" type="number" class="form-control" min="30" max="200" placeholder="optional">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label">Body Fat % (estimate)</label>
+              <div class="input-group">
+                <input id="inputBodyFat" type="number" min="2" max="70" class="form-control" placeholder="optional">
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+          </div>
+
+          <hr>
+
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="p-3 border rounded">
+                <div class="d-flex justify-content-between">
+                  <div><strong>BMI</strong></div>
+                  <div><span id="bmiValue" class="badge bg-light text-dark">—</span></div>
+                </div>
+                <div class="small text-muted mt-2" id="bmiMsg">Enter height and weight to calculate BMI.</div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="p-3 border rounded">
+                <div class="d-flex justify-content-between">
+                  <div><strong>Risk Category</strong></div>
+                  <div><span id="riskCat" class="badge bg-warning text-dark">—</span></div>
+                </div>
+                <div class="small text-muted mt-2" id="riskReason">—</div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="p-3 border rounded">
+                <div class="d-flex justify-content-between">
+                  <div><strong>Target Weight</strong></div>
+                  <div><span id="targetRange" class="text-muted">—</span></div>
+                </div>
+                <div class="small text-muted mt-2">Calculated target for BMI 18.5–24.9</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 d-flex justify-content-between no-print">
+            <button type="button" class="btn btn-outline-secondary" id="prev3">◀ Back</button>
+            <button type="button" class="btn btn-primary" id="next3">Next ▶</button>
+          </div>
+        </section>
+
+        <!-- Step 4: Nutrition Visualizer -->
+        <section class="step" id="step-4" aria-labelledby="step4Title">
+          <h2 id="step4Title" class="h5">Balanced Nutrition Visualizer</h2>
+          <p class="text-muted small">Adjust portions to see your nutrition balance and deficiencies/excesses.</p>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label">Nutrition distribution (drag sliders)</label>
+              <div class="mb-2 small text-muted">Protein / Carbs / Fat should sum roughly to 100%</div>
+              <div class="mb-2">
+                <label class="form-label small">Protein <span id="protVal">20</span>%</label>
+                <input id="prot" type="range" min="0" max="100" value="20" class="form-range">
+              </div>
+              <div class="mb-2">
+                <label class="form-label small">Carbs <span id="carbVal">50</span>%</label>
+                <input id="carb" type="range" min="0" max="100" value="50" class="form-range">
+              </div>
+              <div class="mb-2">
+                <label class="form-label small">Fat <span id="fatVal">30</span>%</label>
+                <input id="fat" type="range" min="0" max="100" value="30" class="form-range">
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <canvas id="nutritionChart" aria-label="Nutrition pie chart" role="img" style="max-height:280px"></canvas>
+              <div class="small mt-2" id="nutritionMsg">Balanced: Good</div>
+            </div>
+          </div>
+
+          <div class="mt-3 d-flex justify-content-between no-print">
+            <button type="button" class="btn btn-outline-secondary" id="prev4">◀ Back</button>
+            <button type="button" class="btn btn-success" id="next4">Review & Save ✅</button>
+          </div>
+        </section>
+
+        <!-- Step 5: Summary & Actions -->
+        <section class="step" id="step-5" aria-labelledby="step5Title">
+          <h2 id="step5Title" class="h5">Review Summary & Recommendations</h2>
+          <p class="text-muted small">Review all inputs, apply edits, or export a report.</p>
+
+          <div id="summaryCard" class="mb-3"></div>
+
+          <div class="d-flex gap-2 flex-wrap no-print">
+            <button type="button" class="btn btn-outline-secondary" id="prev5">◀ Back</button>
+            <button type="button" class="btn btn-primary" id="saveBtn">Save to device (localStorage)</button>
+            <button type="button" class="btn btn-outline-info" id="exportCSV">Export CSV</button>
+            <button type="button" class="btn btn-outline-secondary" id="printReport">Print Report</button>
+          </div>
+        </section>
+      </form>
+
+      <!-- Live small tips (always visible) -->
+      <div class="mt-4 border-top pt-3">
+        <div class="small text-muted">Tip: Use Tab to navigate inputs. Data is saved locally; no server required for demo.</div>
+      </div>
+    </main>
+
+    <!-- Footer / Dashboard -->
+    <section class="mt-4">
+      <div class="card card-body">
+        <div class="d-flex align-items-center">
+          <div class="me-3">
+            <strong>Quick Dashboard</strong>
+            <div class="small text-muted">Recent result snapshot</div>
+          </div>
+          <div class="ms-auto d-flex gap-2">
+            <div class="text-end">
+              <div class="small text-muted">Last BMI</div>
+              <div id="dashBMI" class="h5 mb-0">—</div>
+            </div>
+            <div class="text-end">
+              <div class="small text-muted">Risk</div>
+              <div id="dashRisk" class="h5 mb-0">—</div>
+            </div>
+            <div class="text-end">
+              <div class="small text-muted">Saved?</div>
+              <div id="dashSaved" class="h5 mb-0">No</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+<script>
+/* Simple wizard + calculators + chart + localStorage */
+
+// Utilities
+const $ = id => document.getElementById(id);
+const qs = sel => document.querySelector(sel);
+const qsa = sel => document.querySelectorAll(sel);
+
+let currentStep = 1;
+const totalSteps = 5;
+const form = $('wizardForm');
+const progressBar = $('progressBar');
+
+function goToStep(n){
+  currentStep = n;
+  for(let i=1;i<=totalSteps;i++){
+    const el = $('step-'+i);
+    if(el) el.classList.toggle('active', i===n);
+  }
+  const pct = Math.round((n-1)/(totalSteps-1)*100);
+  progressBar.style.width = pct + '%';
+  progressBar.setAttribute('aria-valuenow', pct);
+  // focus first input of step
+  setTimeout(()=> {
+    const ip = document.querySelector(`#step-${n} input, #step-${n} select, #step-${n} textarea`);
+    if(ip) ip.focus();
+  }, 50);
+  renderSummary();
+}
+
+/* Step navigation */
+$('next1').addEventListener('click', ()=>{
+  if(!validateStep(1)) return;
+  // copy values to calculators area
+  $('inputHeight').value = $('heightCm').value || '';
+  $('inputWeight').value = $('weightKg').value || '';
+  goToStep(2);
+});
+$('next2').addEventListener('click', ()=>{
+  if(!validateStep(2)) return;
+  goToStep(3);
+});
+$('next3').addEventListener('click', ()=>{
+  if(!validateStep(3)) return;
+  goToStep(4);
+});
+$('next4').addEventListener('click', ()=>{
+  goToStep(5);
+});
+
+$('prev2').addEventListener('click', ()=> goToStep(1));
+$('prev3').addEventListener('click', ()=> goToStep(2));
+$('prev4').addEventListener('click', ()=> goToStep(3));
+$('prev5').addEventListener('click', ()=> goToStep(4));
+
+/* Range label for selfHealth */
+$('selfHealth').addEventListener('input', e => {
+  $('selfHealthValue').textContent = e.target.value;
+});
+
+/* Basic step validation (client-side) */
+function validateStep(step){
+  // use HTML5 validation on visible inputs & required selects
+  const stepEl = $('step-'+step);
+  const inputs = stepEl.querySelectorAll('input, select, textarea');
+  let ok = true;
+  inputs.forEach(inp => {
+    if(inp.willValidate){
+      // only validate visible/required fields
+      if(inp.required && inp.closest('.step').classList.contains('active')){
+        if(!inp.checkValidity()){
+          inp.classList.add('is-invalid');
+          ok = false;
+        } else {
+          inp.classList.remove('is-invalid');
+        }
+      }
+    }
+  });
+  return ok;
+}
+
+/* BMI Calculation & Risk */
+function calculateBMI(heightCm, weightKg){
+  if(!heightCm || !weightKg) return null;
+  const h = Number(heightCm) / 100;
+  if(h <= 0) return null;
+  const bmi = Number(weightKg) / (h*h);
+  return Number(bmi.toFixed(1));
+}
+
+function riskCategory(bmi, age, gender, waist, bodyFat){
+  if(bmi == null) return {cat:'Unknown', reason:'Insufficient data', badge:'secondary'};
+  // basic risk tiers (for demo). Real deployments must use clinical ranges.
+  let cat='Normal', badge='success', reason='Within healthy BMI range';
+  if(bmi < 18.5){ cat='Underweight'; badge='info'; reason='BMI indicates underweight'; }
+  else if(bmi >= 25 && bmi < 30){ cat='Overweight'; badge='warning'; reason='BMI indicates overweight'; }
+  else if(bmi >= 30 && bmi < 35){ cat='Obese'; badge='danger'; reason='BMI indicates obesity - increased risk'; }
+  else if(bmi >= 35){ cat='Severe Obesity'; badge='dark'; reason='High obesity - elevated health risk'; }
+  // simple waist & age modifier
+  if(waist){
+    const wz = Number(waist);
+    if((gender==='male' && wz>102) || (gender==='female' && wz>88)) {
+      reason += '; high waist circumference';
+      if(cat==='Normal') { cat='Risky'; badge='warning'; }
+    }
+  }
+  // body fat check (rough)
+  if(bodyFat){
+    const bf = Number(bodyFat);
+    if((gender==='male' && bf>25) || (gender==='female' && bf>32)){
+      reason += '; elevated body fat %';
+      if(cat==='Normal') { cat='Risky'; badge='warning'; }
+    }
+  }
+  return {cat, reason, badge};
+}
+
+/* Update calculators on input */
+['inputHeight','inputWeight','inputWaist','inputBodyFat','heightCm','weightKg'].forEach(id => {
+  const el = $(id);
+  if(!el) return;
+  el.addEventListener('input', updateCalculators);
+});
+function updateCalculators(){
+  // prefer the dedicated calculator inputs; fallback to client info fields
+  const height = $('inputHeight').value || $('heightCm').value;
+  const weight = $('inputWeight').value || $('weightKg').value;
+  const waist = $('inputWaist').value;
+  const bodyFat = $('inputBodyFat').value;
+  const age = Number($('age').value) || null;
+  const gender = $('gender').value || '';
+  const bmi = calculateBMI(height, weight);
+  if(bmi != null){
+    $('bmiValue').textContent = bmi;
+    $('dashBMI').textContent = bmi;
+  } else {
+    $('bmiValue').textContent = '—';
+  }
+  const risk = riskCategory(bmi, age, gender, waist, bodyFat);
+  $('riskCat').textContent = risk.cat;
+  $('riskCat').className = 'badge ' + (risk.badge ? 'bg-'+risk.badge : 'bg-secondary');
+  $('riskReason').textContent = risk.reason;
+  $('dashRisk').textContent = risk.cat;
+  // target weight for healthy BMI range 18.5 - 24.9
+  if(height){
+    const h = Number(height)/100;
+    const low = Math.round(18.5 * h * h);
+    const high = Math.round(24.9 * h * h);
+    $('targetRange').textContent = `${low}–${high} kg`;
+  } else {
+    $('targetRange').textContent = '—';
+  }
+}
+
+/* Nutrition chart setup */
+let nutritionChart = null;
+function initNutritionChart(){
+  const ctx = $('nutritionChart').getContext('2d');
+  nutritionChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Protein','Carbs','Fat'],
+      datasets: [{
+        data: [20,50,30],
+        backgroundColor: ['#2c6d6d','#7fc8c8','#f5b56a'],
+        hoverOffset: 6
+      }]
+    },
+    options: {
+      responsive:true,
+      plugins: {
+        legend: { position: 'bottom' }
+      }
+    }
+  });
+}
+initNutritionChart();
+
+function updateNutritionChart(){
+  const p = Number($('prot').value);
+  const c = Number($('carb').value);
+  const f = Number($('fat').value);
+  $('protVal').textContent = p;
+  $('carbVal').textContent = c;
+  $('fatVal').textContent = f;
+  const sum = p + c + f;
+  // normalize if sum 0
+  const data = sum === 0 ? [1,1,1] : [p, c, f];
+  nutritionChart.data.datasets[0].data = data;
+  nutritionChart.update();
+  // simple healthiness message
+  const nutritionMsg = $('nutritionMsg');
+  if(sum < 90 || sum > 110){
+    nutritionMsg.textContent = 'Proportions do not add to ~100% — adjust sliders for a balanced plan.';
+  } else {
+    nutritionMsg.textContent = 'Balanced: proportions are roughly in range.';
+  }
+}
+['prot','carb','fat'].forEach(id => $(id).addEventListener('input', updateNutritionChart));
+
+/* Summary rendering */
+function renderSummary(){
+  const s = $('summaryCard');
+  const fullName = $('fullName').value || '—';
+  const age = $('age').value || '—';
+  const gender = $('gender').value || '—';
+  const height = $('heightCm').value || $('inputHeight').value || '—';
+  const weight = $('weightKg').value || $('inputWeight').value || '—';
+  const bmi = $('bmiValue').textContent || '—';
+  const risk = $('riskCat').textContent || '—';
+  const prot = $('prot').value, carb = $('carb').value, fat = $('fat').value;
+  const breakfast = document.querySelector('input[name="breakfast"]:checked')?.value || '—';
+  const selfHealth = $('selfHealth').value;
+  const interestInfo = $('interestInfo').checked ? 'Yes' : 'No';
+  s.innerHTML = `
+    <div class="card">
+      <div class="card-body">
+        <h3 class="h6">Assessment summary</h3>
+        <dl class="row">
+          <dt class="col-sm-3">Name</dt><dd class="col-sm-9">${escapeHtml(fullName)}</dd>
+          <dt class="col-sm-3">Age / Gender</dt><dd class="col-sm-9">${age} / ${gender}</dd>
+          <dt class="col-sm-3">Height / Weight</dt><dd class="col-sm-9">${height} cm / ${weight} kg</dd>
+          <dt class="col-sm-3">BMI</dt><dd class="col-sm-9">${bmi}</dd>
+          <dt class="col-sm-3">Risk</dt><dd class="col-sm-9">${risk}</dd>
+          <dt class="col-sm-3">Breakfast today</dt><dd class="col-sm-9">${breakfast}</dd>
+          <dt class="col-sm-3">Self-rated</dt><dd class="col-sm-9">${selfHealth}/10</dd>
+          <dt class="col-sm-3">Nutrition</dt><dd class="col-sm-9">Protein ${prot}% • Carbs ${carb}% • Fat ${fat}%</dd>
+        </dl>
+      </div>
+    </div>
+  `;
+}
+
+/* Save & resume via localStorage */
+const STORAGE_KEY = 'digital-wellness-demo-v1';
+$('saveBtn').addEventListener('click', () => {
+  const payload = gatherAllData();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  $('dashSaved').textContent = 'Yes';
+  alert('Assessment saved locally.');
+});
+$('btnResume').addEventListener('click', loadSaved);
+$('btnClear').addEventListener('click', ()=>{
+  if(confirm('Clear saved local data?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    location.reload();
+  }
+});
+
+function gatherAllData(){
+  return {
+    meta: { savedAt: new Date().toISOString() },
+    personal: {
+      name: $('fullName').value,
+      age: $('age').value,
+      gender: $('gender').value,
+      coach: $('coach').value
+    },
+    measurements: {
+      heightCm: $('heightCm').value || $('inputHeight').value,
+      weightKg: $('weightKg').value || $('inputWeight').value,
+      waist: $('inputWaist').value,
+      bodyFat: $('inputBodyFat').value
+    },
+    survey: {
+      breakfast: document.querySelector('input[name="breakfast"]:checked')?.value,
+      foodRole: $('foodRole').value,
+      weightSat: $('weightSatisfaction').value,
+      selfHealth: $('selfHealth').value,
+      interestInfo: $('interestInfo').checked
+    },
+    nutrition:{ protein: $('prot').value, carbs: $('carb').value, fat: $('fat').value },
+    calc:{ bmi: $('bmiValue').textContent, risk: $('riskCat').textContent }
+  };
+}
+
+function loadSaved(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(!raw){ alert('No saved assessment found.'); return; }
+  try{
+    const data = JSON.parse(raw);
+    // populate fields if present
+    if(data.personal){
+      $('fullName').value = data.personal.name || '';
+      $('age').value = data.personal.age || '';
+      $('gender').value = data.personal.gender || '';
+      $('coach').value = data.personal.coach || '';
+    }
+    if(data.measurements){
+      $('heightCm').value = data.measurements.heightCm || '';
+      $('weightKg').value = data.measurements.weightKg || '';
+      $('inputHeight').value = data.measurements.heightCm || '';
+      $('inputWeight').value = data.measurements.weightKg || '';
+      $('inputWaist').value = data.measurements.waist || '';
+      $('inputBodyFat').value = data.measurements.bodyFat || '';
+    }
+    if(data.survey){
+      if(data.survey.breakfast){
+        const el = document.querySelector(`input[name="breakfast"][value="${data.survey.breakfast}"]`);
+        if(el) el.checked = true;
+      }
+      $('foodRole').value = data.survey.foodRole || 'moderate';
+      $('weightSatisfaction').value = data.survey.weightSat || 'satisfied';
+      $('selfHealth').value = data.survey.selfHealth || 7;
+      $('selfHealthValue').textContent = $('selfHealth').value;
+      $('interestInfo').checked = data.survey.interestInfo || false;
+    }
+    if(data.nutrition){
+      $('prot').value = data.nutrition.protein || 20;
+      $('carb').value = data.nutrition.carbs || 50;
+      $('fat').value = data.nutrition.fat || 30;
+      updateNutritionChart();
+    }
+    updateCalculators();
+    $('dashSaved').textContent = 'Yes';
+    alert('Saved assessment loaded.');
+    renderSummary();
+  }catch(e){
+    console.error(e);
+    alert('Failed to load saved data.');
+  }
+}
+
+/* CSV export */
+$('exportCSV').addEventListener('click', ()=>{
+  const data = gatherAllData();
+  const rows = [
+    ['Saved At', data.meta.savedAt || new Date().toISOString()],
+    ['Name', data.personal.name || ''],
+    ['Age', data.personal.age || ''],
+    ['Gender', data.personal.gender || ''],
+    ['Height(cm)', data.measurements.heightCm || ''],
+    ['Weight(kg)', data.measurements.weightKg || ''],
+    ['BMI', data.calc.bmi || ''],
+    ['Risk', data.calc.risk || ''],
+    ['Breakfast', data.survey.breakfast || ''],
+    ['Self-rated', data.survey.selfHealth || ''],
+    ['Protein%', data.nutrition.protein || ''],
+    ['Carbs%', data.nutrition.carbs || ''],
+    ['Fat%', data.nutrition.fat || ''],
+  ];
+  const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'wellness-assessment.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+/* Print report */
+$('printReport').addEventListener('click', ()=>{
+  window.print();
+});
+
+/* Escape helper for summary */
+function escapeHtml(s){ if(!s) return ''; return String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+/* Initialize */
+goToStep(1);
+updateCalculators();
+updateNutritionChart();
+
+/* Accessibility: keyboard focus outlines on keyboard navigation */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Tab') document.body.classList.add('hc');
+});
+document.addEventListener('click', ()=> document.body.classList.remove('hc'));
+
+/* Auto-save (every 10s) if user has made changes */
+let autoSaveTimer = null;
+form.addEventListener('input', ()=>{
+  $('dashSaved').textContent = 'No';
+  if(autoSaveTimer) clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(()=> {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(gatherAllData()));
+    $('dashSaved').textContent = 'Yes';
+  }, 10000);
+});
+</script>
+
+</body>
+</html>
